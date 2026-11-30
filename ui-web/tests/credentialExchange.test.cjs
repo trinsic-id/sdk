@@ -11,11 +11,15 @@ const digital = {
 const v1 = {
   exchangeId: "exchange-1",
   type: "credentialRequest",
-  platform: "apple-wallet",
+  providerId: "apple-wallet",
   exchangeMechanism: "DigitalCredentialsApi",
+  requestObjectFormat: "OID4VP",
   requestObject: JSON.stringify(digital),
 };
-const legacy = { ...v1, type: "mdlRequest", exchangeId: "legacy", requestObject: '{"requests":[]}' };
+const legacy = {
+  type: "mdlRequest", exchangeId: "legacy", platform: "apple-wallet",
+  exchangeMechanism: "DigitalCredentialsApi", requestObject: '{"requests":[]}',
+};
 
 function encode(value) {
   return Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -30,8 +34,10 @@ function loadExchange(get) {
 
 for (const [name, envelope] of [
   ["Apple Wallet v1", { v1 }],
+  ["v1 with an unrecognized providerId", { v1: { ...v1, providerId: "other-wallet" } }],
+  ["v1 without providerId", { v1: { ...v1, providerId: undefined } }],
   ["Google Wallet v1 alongside legacy and future versions", {
-    ...legacy, v99: null, v1: { ...v1, platform: "google-wallet" },
+    ...legacy, v99: null, v1: { ...v1, providerId: "google-wallet" },
   }],
 ]) {
   test(name, async () => {
@@ -50,6 +56,13 @@ for (const [name, envelope] of [
   });
 }
 
+test("forwards a v1 18013Dash7AnnexC request to the wallet", async () => {
+  const annexC = { requests: [{ protocol: "org-iso-mdoc", data: { deviceRequest: "encoded-request" } }] };
+  const request = { ...v1, requestObjectFormat: "18013Dash7AnnexC", requestObject: JSON.stringify(annexC) };
+  await assertWalletExchange(encode({ v1: request }), annexC, request.exchangeId);
+});
+
+const unsupportedFormat = /This request format is unsupported\./;
 for (const [name, envelope, error] of [
   ["unversioned request", legacy, /Unsupported credential challenge version/],
   ["unknown version with legacy fields", { ...legacy, v2: v1 }, /Unsupported credential challenge version/],
@@ -60,7 +73,12 @@ for (const [name, envelope, error] of [
   ["blank exchange ID", { v1: { ...v1, exchangeId: " " } }, /exchange ID/],
   ["non-string exchange ID", { v1: { ...v1, exchangeId: 1 } }, /exchange ID/],
   ["legacy type inside v1", { v1: legacy }, /credentialRequest/],
-  ["unknown wallet", { v1: { ...v1, platform: "other" } }, /platform/],
+  ["missing v1 format despite root format", { ...v1, v1: { ...v1, requestObjectFormat: undefined } }, unsupportedFormat],
+  ["unknown format", { v1: { ...v1, requestObjectFormat: "other" } }, unsupportedFormat],
+  ["former Annex C format name", { v1: { ...v1, requestObjectFormat: "18013ANNEXC" } }, unsupportedFormat],
+  ["uppercase Annex C format", { v1: { ...v1, requestObjectFormat: "18013DASH7ANNEXC" } }, unsupportedFormat],
+  ["lowercase format", { v1: { ...v1, requestObjectFormat: "oid4vp" } }, unsupportedFormat],
+  ["non-string format", { v1: { ...v1, requestObjectFormat: null } }, unsupportedFormat],
   ["native mechanism", { v1: { ...v1, exchangeMechanism: "NativeApp" } }, /native mobile app/],
   ["unknown mechanism", { v1: { ...v1, exchangeMechanism: "other" } }, /DigitalCredentialsApi/],
   ["non-string inner request", { v1: { ...v1, requestObject: digital } }, /JSON string/],
@@ -143,7 +161,10 @@ for (const { name, challenge } of swiftWalletContracts) {
 }
 
 // Google's inner OpenID4VP request is also usable with the web mechanism.
-// Exercise the version envelopes with only the selected mechanism changed.
+// Adapt the older native fixture fields to the web v1 wire format.
+function asWebRequest({ platform, ...request }) {
+  return { ...request, providerId: platform, exchangeMechanism: "DigitalCredentialsApi", requestObjectFormat: "OID4VP" };
+}
 const singleVersion = androidChallenges.find(fixture => fixture.name === "single-version");
 const googleRequest = decodeChallenge(singleVersion.challenge).v1;
 const googleDigital = JSON.parse(googleRequest.requestObject);
@@ -151,7 +172,7 @@ for (const { name, challenge } of androidChallenges) {
   if (nativeFixtureErrors[name] !== nativeOnly) continue;
   test("Android OpenID4VP challenge via the browser: " + name, async () => {
     const envelope = decodeChallenge(challenge);
-    envelope.v1.exchangeMechanism = "DigitalCredentialsApi";
+    envelope.v1 = asWebRequest(envelope.v1);
     const encoded = encode(envelope);
     if (name === "invalid-inner-json") {
       await assert.rejects(loadExchange(assert.fail)(encoded), /request JSON/);
@@ -163,7 +184,7 @@ for (const { name, challenge } of androidChallenges) {
 
 async function assertWalletExchange(challenge, expectedDigital, expectedExchangeId) {
   let calls = 0;
-  const credential = { protocol: "openid4vp", type: "digital", data: { vp_token: "wallet-response" } };
+  const credential = { protocol: expectedDigital.requests[0].protocol, type: "digital", data: { vp_token: "wallet-response" } };
   const exchange = loadExchange(async (options) => {
     calls++;
     assert.deepEqual(JSON.parse(JSON.stringify(options)), { digital: expectedDigital, mediation: "required" });
@@ -181,7 +202,7 @@ for (const [name, requestObject] of [
   ["signed request and request URI", ' { "requests": [{"protocol":"openid4vp", "data": {"request":"eyJhbGciOiJFUzI1NiJ9.exact_payload.exact-signature", "request_uri":"https://example.test/signed?x=a%2Bb"}}] } '],
 ]) {
   test("forwards Android " + name + " through the browser", async () => {
-    const request = { ...googleRequest, exchangeMechanism: "DigitalCredentialsApi", requestObject };
+    const request = { ...asWebRequest(googleRequest), requestObject };
     await assertWalletExchange(encode({ v1: request }), JSON.parse(requestObject), request.exchangeId);
   });
 }

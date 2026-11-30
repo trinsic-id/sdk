@@ -39,14 +39,14 @@ function parseChallenge(encoded: string) {
   if (request.type !== "credentialRequest") {
     throw new Error("Expected v1 request type 'credentialRequest'");
   }
-  if (request.platform !== "google-wallet" && request.platform !== "apple-wallet") {
-    throw new Error("Unsupported credential exchange platform");
-  }
   if (request.exchangeMechanism === "NativeApp") {
     throw new Error("This credential request can only be used in a native mobile app.");
   }
   if (request.exchangeMechanism !== "DigitalCredentialsApi") {
     throw new Error("Expected exchange mechanism 'DigitalCredentialsApi'");
+  }
+  if (request.requestObjectFormat !== "OID4VP" && request.requestObjectFormat !== "18013Dash7AnnexC") {
+    throw new Error("This request format is unsupported.");
   }
 
   if (typeof request.requestObject !== "string") {
