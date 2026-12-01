@@ -7,7 +7,7 @@
 ## Installation
 
 ```sh
-npm install @trinsic/web-ui@4.1.0-alpha1
+npm install @trinsic/web-ui@4.1.0-alpha2
 ```
 
 With a bundler:
@@ -19,7 +19,7 @@ import { launchRedirect } from "@trinsic/web-ui";
 Or, from the global exposed by the IIFE build:
 
 ```html
-<script src="https://unpkg.com/@trinsic/web-ui@4.1.0-alpha1/dist/index.iife.js"></script>
+<script src="https://unpkg.com/@trinsic/web-ui@4.1.0-alpha2/dist/index.iife.js"></script>
 <script>TrinsicUI.launchRedirect(launchUrl);</script>
 ```
 
