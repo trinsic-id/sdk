@@ -4,7 +4,7 @@ const backends = {
   ruby: { command: "bundle exec ruby app.rb", port: 3104 },
   python: { command: ".venv/bin/python main.py", port: 3106 },
   java: { command: "mvn -q exec:java", port: 3108 },
-  csharp: { command: "dotnet run --no-build --project Sample.csproj", port: 3110, directory: "Sample/" },
+  csharp: { command: "dotnet run --no-launch-profile --project Sample.csproj", port: 3110, directory: "Sample/" },
 };
 
 export const backend = process.env.SAMPLE_E2E_BACKEND ?? "typescript";

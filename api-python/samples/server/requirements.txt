@@ -1,4 +1,4 @@
-trinsic_api==3.3.0a4
+trinsic_api==3.3.0
 fastapi
 pydantic
 python-dotenv

@@ -18,9 +18,7 @@ To launch a verification, run one of the API sample servers. The server serves t
 Run these commands from the repository root.
 
 ```sh
-npm ci
-./api-typescript/build-sdk.sh
-./api-typescript/build-samples.sh
+npm --prefix api-typescript/samples/server ci
 npm --prefix ui-web/samples ci
 npm --prefix ui-web/samples run build
 npm --prefix ui-web/samples exec -- playwright install chromium
@@ -33,16 +31,18 @@ provider discovery, Hosted and Direct returns, mobile QR targets, content
 refresh, fallback, polling, and result exchange.
 
 TypeScript is the default. Set `SAMPLE_E2E_BACKEND` to select another sample.
-Install the backend's toolchain and dependencies after building the Web UI.
+By default, all six backends use the published SDK versions pinned by their
+sample projects. Install the backend's toolchain and dependencies after
+building the Web UI.
 
 | Backend | Setup |
 | --- | --- |
-| `typescript` | Run the TypeScript SDK and sample builds above. |
+| `typescript` | Install the published npm dependencies as shown above. |
 | `go` | Install Go. The sample downloads modules when it starts. |
 | `ruby` | Run `bundle install` in `api-ruby/samples/server` to install the published gem pinned in `Gemfile.lock`. |
 | `python` | In `api-python/samples/server`, create `.venv` and run `.venv/bin/pip install -r requirements.txt`. |
 | `java` | Run `mvn -Dexec.skip=true compile` in `api-java/samples/server`. |
-| `csharp` | Run `./api-csharp/build-sdk.sh` and `./api-csharp/build-samples.sh`. |
+| `csharp` | Install .NET 10. The sample restores its pinned NuGet package at startup. |
 
 ```sh
 SAMPLE_E2E_BACKEND=go npm run test:sample-e2e
@@ -50,12 +50,29 @@ SAMPLE_E2E_BACKEND=go npm run test:sample-e2e
 
 ### Test SDKs built from the checkout
 
-TypeScript and C# use checkout builds by default. Go, Python, and Java use
-published pins by default and can test unpublished builds using the steps below.
+Run `npm ci` from the repository root to install the build tools before
+testing an unpublished SDK.
 
 Set `SAMPLE_E2E_EXPECT_SDK_VERSION` when running the fixture suite to require
 the generated SDK's `X-Trinsic-SDK` version on each API request. Use the same
 candidate environment for the live run.
+
+For TypeScript, build and install the packed checkout SDK in the sample.
+Restore the published package with `npm --prefix api-typescript/samples/server ci`.
+
+```sh
+./api-typescript/build-sdk.sh
+./api-typescript/build-samples.sh
+SAMPLE_E2E_EXPECT_SDK_VERSION="$(./get-version.sh --version-name node)" npm run test:sample-e2e
+```
+
+For C#, build the SDK and select the checkout project reference for the run.
+
+```sh
+./api-csharp/build-sdk.sh
+TrinsicUseCheckoutSdk=true SAMPLE_E2E_BACKEND=csharp \
+  SAMPLE_E2E_EXPECT_SDK_VERSION="$(./get-version.sh --version-name csharp)" npm run test:sample-e2e
+```
 
 For Go, build the SDK and create a temporary workspace with both modules.
 
