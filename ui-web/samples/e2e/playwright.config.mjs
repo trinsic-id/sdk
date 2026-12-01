@@ -27,7 +27,7 @@ export default defineConfig({
       env: {
         PORT: new URL(sampleOrigin).port,
         SAMPLE_HOST: "127.0.0.1",
-        TRINSIC_API_BASE_URL: `${mockOrigin}/`,
+        TRINSIC_API_BASE_URL: mockOrigin,
         TRINSIC_ACCESS_TOKEN: accessToken,
         TRINSIC_VERIFICATION_PROFILE_ID: profileId,
       },
