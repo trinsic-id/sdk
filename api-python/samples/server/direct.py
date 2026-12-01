@@ -48,9 +48,8 @@ async def poll_results(session_id: str, request: Request, sessions_api: Sessions
     result_request = GetSessionResultRequest(results_access_key=results_access_key)
     if request_payload.get("redirectToken") is not None:
         result_request.redirect_token = request_payload["redirectToken"]
-    result = sessions_api.get_session_result(session_id, result_request)
-    
-    return JSONResponse(content=json.loads(json.dumps(result.to_dict(), default=json_serial)))
+    # Return the response model so read-only fields survive FastAPI serialization.
+    return sessions_api.get_session_result(session_id, result_request)
 
 @directRouter.post("/refresh-content/{session_id}")
 async def refresh_content(session_id: str, request: Request, sessions_api: SessionsApi = Depends()):
