@@ -10,7 +10,8 @@ require_relative 'direct'
 
 
 class MyApp < Sinatra::Base
-  set :port, 3000
+  set :port, Integer(ENV.fetch('PORT', '3000'))
+  set :bind, ENV.fetch('SAMPLE_HOST') if ENV.key?('SAMPLE_HOST')
 
   # Set the public folder to serve static assets
   set :public_folder, File.expand_path('../../../../ui-web/samples/dist', __FILE__)
@@ -30,7 +31,7 @@ class MyApp < Sinatra::Base
     logger.error "Unhandled exception: #{e.class} - #{e.message}"
     logger.error e.backtrace.join("\n")
 
-    status 500
+    status e.is_a?(TrinsicApi::ApiError) && (400..599).cover?(e.code) ? e.code : 500
     content_type :json
     {
       message: "Request failed: check the logs on the backend for more information. #{e.message}"

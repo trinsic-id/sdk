@@ -2,8 +2,11 @@ package main
 
 import (
 	"log"
+	"net"
+	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/gofiber/fiber/v2"
 	_ "github.com/joho/godotenv/autoload"
@@ -15,13 +18,11 @@ var api *trinsic_api.APIClient
 func main() {
 	authToken := os.Getenv("TRINSIC_ACCESS_TOKEN")
 	config := trinsic_api.NewConfiguration()
-	// For EU data residency, point the SDK at the EU endpoint.
-	// Contact Trinsic support to enable EU residency.
-	// config.Servers = trinsic_api.ServerConfigurations{
-	// 	{URL: "https://api.eu.trinsic.id"},
-	// }
+	// For EU data residency, set TRINSIC_API_BASE_URL to https://api.eu.trinsic.id.
+	if baseURL := strings.TrimRight(strings.TrimSpace(os.Getenv("TRINSIC_API_BASE_URL")), "/"); baseURL != "" {
+		config.Servers = trinsic_api.ServerConfigurations{{URL: baseURL}}
+	}
 	config.AddDefaultHeader("Authorization", "Bearer "+authToken)
-	config.Debug = true
 	api = trinsic_api.NewAPIClient(config)
 
 	app := fiber.New(fiber.Config{
@@ -51,7 +52,20 @@ func main() {
 	HostedRoutes(app, api)
 	DirectRoutes(app, api)
 
-	app.Listen(":3000")
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "3000"
+	}
+	if err := app.Listen(net.JoinHostPort(os.Getenv("SAMPLE_HOST"), port)); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func upstreamError(response *http.Response, err error) error {
+	if response != nil && response.StatusCode >= 400 {
+		return fiber.NewError(response.StatusCode, err.Error())
+	}
+	return err
 }
 
 func ServeFileIfExists(staticDir string) fiber.Handler {

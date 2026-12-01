@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.AspNetCore.Rewrite;
 using Sample;
 using Trinsic.Api.Api;
@@ -12,7 +13,16 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions()
 });
 builder.WebHost.ConfigureKestrel(serverOptions =>
 {
-    serverOptions.ListenAnyIP(3000);
+    var port = builder.Configuration.GetValue("PORT", 3000);
+    var host = builder.Configuration["SAMPLE_HOST"];
+    if (host == null)
+    {
+        serverOptions.ListenAnyIP(port);
+    }
+    else
+    {
+        serverOptions.Listen(IPAddress.Parse(host), port);
+    }
 });
 builder.Services.AddHttpClient<ISessionsApi, SessionsApi>(httpClient =>
     new SessionsApi(httpClient, new Configuration

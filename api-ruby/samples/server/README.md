@@ -16,6 +16,8 @@ Make sure to use your Trinsic access token to set the `TRINSIC_ACCESS_TOKEN` env
 
 Alternatively, create a new `.env` file to set your Trinsic Access Token. You can use [`example.env`](./example.env) as a reference. If you need more information where to find this token, visit our [documentation](https://docs.trinsic.id).
 
+Set `TRINSIC_API_BASE_URL` to use a different API endpoint, such as `https://api.eu.trinsic.id`. Set `PORT` to change the sample's local port from 3000.
+
 After you created your `.env`, you can run the sample by running the `./start.sh` script. It will check for the presence of the `TRINSIC_ACCESS_TOKEN`, build the UI sample, and then start the Ruby application.
 
 ```sh

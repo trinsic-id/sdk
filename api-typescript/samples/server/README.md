@@ -16,6 +16,9 @@ The sample uses the published SDK from npm. After creating your `.env`, run
 `./start.sh` from this directory. The script installs the locked dependencies,
 builds the UI sample, and starts the TypeScript application.
 
+Set `TRINSIC_API_BASE_URL` to use a regional or test API endpoint. The server
+listens on port 3000 by default and accepts a `PORT` override.
+
 ## Support
 
 Any issues, inquiries, and feature requests can be sent to [support@trinsic.id](mailto:support@trinsic.id), or feel free to open a GitHub issue [here](https://github.com/trinsic-id/sdk/issues).

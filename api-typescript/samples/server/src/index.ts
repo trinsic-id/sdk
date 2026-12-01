@@ -1,5 +1,5 @@
 import "express-async-errors"; // 👈 this must come before your routes
-import { SessionsApi, Configuration } from "@trinsic/api";
+import { SessionsApi, Configuration, ResponseError } from "@trinsic/api";
 import { sharedRoutes } from "./shared";
 import { hostedRoutes } from "./hosted";
 import path from "path";
@@ -17,13 +17,11 @@ if (existsSync(".env")) {
 }
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT ?? 3000);
 
-//We run with self-signed certificates on localhost :)
 const newConfiguration = new Configuration({
-  // For EU data residency, point the SDK at the EU endpoint.
-  // Contact Trinsic support to enable EU residency.
-  // basePath: "https://api.eu.trinsic.id",
+  // For EU data residency, set TRINSIC_API_BASE_URL to https://api.eu.trinsic.id.
+  basePath: process.env.TRINSIC_API_BASE_URL?.trim().replace(/\/+$/, "") || undefined,
   accessToken: process.env.TRINSIC_ACCESS_TOKEN!,
 });
 const sessionsApi = new SessionsApi(newConfiguration);
@@ -53,13 +51,13 @@ app.use(async (err: any, req: Request, res: Response, next: NextFunction) => {
   } catch (e) {
     console.error("Error reading error response", e);
   }
-  res.status(err.statusCode || 500).json({
+  res.status(err instanceof ResponseError ? err.response.status : err.statusCode || 500).json({
     message:
       `Request failed: check the logs on the backend for more information. ${err.message}` ||
       "Request failed: check the logs on the backend for more information.",
   });
 });
 
-app.listen(PORT, () => {
+app.listen({ port: PORT, host: process.env.SAMPLE_HOST }, () => {
   console.log(`Server running at http://localhost:${PORT}/`);
 });

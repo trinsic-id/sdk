@@ -7,8 +7,19 @@ async function completeRedirect() {
   if (url.searchParams.has("redirectToken")) {
     // Retain the token across reloads until the first successful result request.
     sessionStorage.setItem(tokenKey, url.searchParams.get("redirectToken"));
+  }
+  if (url.searchParams.has("redirectToken") || url.searchParams.has("resultsAccessKey")) {
     url.searchParams.delete("redirectToken");
+    url.searchParams.delete("resultsAccessKey");
     history.replaceState(null, "", url);
+  }
+
+  const redirectReason = url.searchParams.get("redirectReason");
+  if (redirectReason) {
+    // Failed returns carry a reason and omit the token needed to exchange results.
+    sessionStorage.removeItem(tokenKey);
+    document.getElementById("result-loading").innerText = `Verification ended (${redirectReason}).`;
+    return;
   }
 
   if (url.searchParams.get("postRedirectAction") === "poll") {

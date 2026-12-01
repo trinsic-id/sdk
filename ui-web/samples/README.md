@@ -13,6 +13,98 @@ Run `npm ci` and `npm run build` in this directory to build the sample against t
 
 To launch a verification, run one of the API sample servers. The server serves these pages and handles session creation and result collection. Follow the [TypeScript sample setup](../../api-typescript/samples/server/README.md) to configure credentials and start that server.
 
+## Local browser regression tests
+
+Run these commands from the repository root.
+
+```sh
+npm --prefix api-typescript/samples/server ci
+npm --prefix ui-web/samples ci
+npm --prefix ui-web/samples run build
+npm --prefix ui-web/samples exec -- playwright install chromium
+npm run test:sample-e2e
+```
+
+Playwright starts the sample server and serves the built Web UI. The suite
+uses a loopback fixture server with synthetic providers and requires no
+credentials. It covers provider discovery, Hosted and Direct returns, mobile
+QR targets, content refresh, fallback, polling, and result exchange.
+
+TypeScript is the default. Set `SAMPLE_E2E_BACKEND` to select another sample.
+By default, all six backends use the published SDK versions pinned by their
+sample projects. Install the backend's toolchain and dependencies after
+building the Web UI.
+
+| Backend | Setup |
+| --- | --- |
+| `typescript` | Install the published npm dependencies as shown above. |
+| `go` | Install Go. The sample downloads modules when it starts. |
+| `ruby` | In `api-ruby/samples/server`, run `BUNDLE_PATH=vendor/bundle BUNDLE_DISABLE_SHARED_GEMS=true bundle install` to install the pinned gem for the browser suite. |
+| `python` | In `api-python/samples/server`, create `.venv` and run `.venv/bin/pip install -r requirements.txt`. |
+| `java` | Run `mvn -Dexec.skip=true compile` in `api-java/samples/server`. |
+| `csharp` | Install .NET 10. The sample restores its pinned NuGet package at startup. |
+
+```sh
+SAMPLE_E2E_BACKEND=go npm run test:sample-e2e
+```
+
+### Test SDKs built from the checkout
+
+Run `npm ci` from the repository root to install the build tools before
+testing an unpublished SDK.
+
+Set `SAMPLE_E2E_EXPECT_SDK_VERSION` when running the fixture suite to require
+the generated SDK's `X-Trinsic-SDK` version on each fixture API request.
+
+For TypeScript, build and install the packed checkout SDK in the sample.
+Restore the published package with `npm --prefix api-typescript/samples/server ci`.
+
+```sh
+./api-typescript/build-sdk.sh
+npm --prefix api-typescript/samples/server install --no-save "$PWD"/api-typescript/sdk/publish/trinsic-api-*.tgz
+SAMPLE_E2E_EXPECT_SDK_VERSION="$(./get-version.sh --version-name node)" npm run test:sample-e2e
+```
+
+For Go, build the SDK and create a temporary workspace with both modules.
+
+```sh
+sdk_checkout="$PWD"
+go_sdk_workspace="$(mktemp -d)"
+./api-go/build-sdk.sh
+(cd "$go_sdk_workspace" && go work init "$sdk_checkout/api-go/samples/server" "$sdk_checkout/api-go/sdk-build")
+GOWORK="$go_sdk_workspace/go.work" SAMPLE_E2E_BACKEND=go \
+  SAMPLE_E2E_EXPECT_SDK_VERSION="$(./get-version.sh --version-name go)" npm run test:sample-e2e
+```
+
+For Python, install the generated wheel in the sample's virtual environment
+after installing the sample dependencies. Restore the published SDK with
+`.venv/bin/python -m pip install --force-reinstall -r requirements.txt`
+from `api-python/samples/server`.
+
+```sh
+./api-python/build-sdk.sh
+api-python/samples/server/.venv/bin/python -m pip install --force-reinstall --no-deps \
+  api-python/sdk/publish/trinsic_api-*.whl
+SAMPLE_E2E_BACKEND=python \
+  SAMPLE_E2E_EXPECT_SDK_VERSION="$(./get-version.sh --version-name python)" npm run test:sample-e2e
+```
+
+For Java, use Maven 3.9 or later. Publish the checkout JAR to a temporary
+Maven repository and select it for both the sample compile and browser run.
+
+```sh
+java_sdk_version="$(./get-version.sh --version-name java)"
+java_sdk_repository="$(mktemp -d)"
+./api-java/build-sdk.sh
+(cd api-java/sdk-build && ./gradlew "-Dmaven.repo.local=$java_sdk_repository" publishToMavenLocal)
+export MAVEN_ARGS="-Dmaven.repo.local=$java_sdk_repository -Dtrinsic.sdk.groupId=id.trinsic -Dtrinsic.sdk.artifactId=api -Dtrinsic.sdk.version=$java_sdk_version"
+(cd api-java/samples/server && mvn -Dexec.skip=true compile)
+SAMPLE_E2E_BACKEND=java SAMPLE_E2E_EXPECT_SDK_VERSION="$java_sdk_version" npm run test:sample-e2e
+```
+
+To watch the local run, use
+`npm run test:sample-e2e -- --headed --workers=1`.
+
 ## Support
 
 Any issues, inquiries, and feature requests can be sent to [support@trinsic.id](mailto:support@trinsic.id), or feel free to open a GitHub issue [here](https://github.com/trinsic-id/sdk/issues).

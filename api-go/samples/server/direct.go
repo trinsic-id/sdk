@@ -39,9 +39,9 @@ func DirectRoutes(app *fiber.App, api *trinsic_api.APIClient) {
 		opts := api.SessionsAPI.CreateDirectProviderSession(c.Context()).
 			CreateDirectProviderSessionRequest(req)
 
-		result, _, err := opts.Execute()
+		result, response, err := opts.Execute()
 		if err != nil {
-			return err
+			return upstreamError(response, err)
 		}
 
 		return c.JSON(result)
@@ -64,10 +64,10 @@ func DirectRoutes(app *fiber.App, api *trinsic_api.APIClient) {
 		}
 
 		req := api.SessionsAPI.RefreshStepContent(c.Context(), sessionId).RefreshStepContentRequest(request)
-		data, _, err := req.Execute()
+		data, response, err := req.Execute()
 
 		if err != nil {
-			return err
+			return upstreamError(response, err)
 		}
 
 		return c.JSON(data)
@@ -95,10 +95,10 @@ func DirectRoutes(app *fiber.App, api *trinsic_api.APIClient) {
 		}
 
 		req := api.SessionsAPI.GetSessionResult(c.Context(), sessionId).GetSessionResultRequest(request)
-		data, _, err := req.Execute()
+		data, response, err := req.Execute()
 
 		if err != nil {
-			return err
+			return upstreamError(response, err)
 		}
 
 		return c.JSON(data)

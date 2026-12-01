@@ -7,11 +7,14 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "test:e2e": "playwright test --config e2e/playwright.config.mjs",
     "start": "chokidar '**/*' -i 'node_modules/**' -i 'dist/**' -c 'npm run build'",
     "postinstall": "npm --prefix ../sdk ci && npm --prefix ../sdk run build"
   },
   "devDependencies": {
+    "@playwright/test": "1.62.1",
     "chokidar-cli": "^3.0.0",
+    "jsqr": "1.4.0",
     "vite": "5.4.1"
   },
   "dependencies": {
