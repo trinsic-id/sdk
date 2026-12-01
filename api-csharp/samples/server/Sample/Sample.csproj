@@ -7,7 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="DotNetEnv" Version="3.1.1" />
-    <PackageReference Include="Trinsic.Api" Version="[3.3.0]" Condition="'$(TrinsicUseCheckoutSdk)' != 'true'" />
-    <ProjectReference Include="../../../sdk/src/Trinsic.Api/Trinsic.Api.csproj" Condition="'$(TrinsicUseCheckoutSdk)' == 'true'" />
+    <PackageReference Include="Trinsic.Api" Version="[3.3.0]" />
   </ItemGroup>
 </Project>
