@@ -14,6 +14,7 @@ npm run build
 
 echo "Installing Ruby dependencies..."
 cd ../../api-ruby/samples/server
+export BUNDLE_PATH="${BUNDLE_PATH:-vendor/bundle}" BUNDLE_DISABLE_SHARED_GEMS=true
 bundle install
 
 if [ $? -ne 0 ]; then
@@ -22,4 +23,4 @@ if [ $? -ne 0 ]; then
 fi
 
 echo "Starting Ruby API sample..."
-ruby app.rb
+bundle exec ruby app.rb
