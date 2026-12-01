@@ -8,5 +8,4 @@ if [ -z "$TRINSIC_ACCESS_TOKEN" ]; then
 fi
 
 echo "Starting Typescript API sample..."
-npm ci
-npm run start
+npm ci && npm run start
