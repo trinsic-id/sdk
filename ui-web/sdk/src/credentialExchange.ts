@@ -65,7 +65,7 @@ function parseChallenge(encoded: string) {
 }
 
 /** Perform a credential exchange using the base64url challenge received from Trinsic's API. */
-export async function performCredentialExchange(
+export async function performNativeChallenge(
   requestObjectBase64Url: string
 ): Promise<CredentialExchangeResult> {
   const request = parseChallenge(requestObjectBase64Url);

@@ -26,10 +26,10 @@ function encode(value) {
 }
 
 function loadExchange(get) {
-  const { performCredentialExchange } = runInNewContext(bundle + "\nTrinsicUI", {
+  const { performNativeChallenge } = runInNewContext(bundle + "\nTrinsicUI", {
     atob, btoa, TextDecoder, TextEncoder, navigator: { credentials: { get } },
   });
-  return performCredentialExchange;
+  return performNativeChallenge;
 }
 
 for (const [name, envelope] of [

@@ -44,15 +44,15 @@ Move session creation before browser navigation, call `launchRedirect(session.la
 
 ## Credential exchanges
 
-`performCredentialExchange` accepts a base64url challenge containing a complete `v1` request of type `credentialRequest` for the `DigitalCredentialsApi` exchange mechanism.
+`performNativeChallenge` accepts a base64url challenge containing a complete `v1` request of type `credentialRequest` for the `DigitalCredentialsApi` exchange mechanism.
 The v1 wire format uses `providerId` for the provider identifier. The SDK requires `requestObjectFormat` to be either `OID4VP` or `18013Dash7AnnexC`.
 
 For a Direct Provider Session with a `PerformNativeChallenge` next step, pass the challenge through unchanged. Send the `exchangeId` and `token` from the returned `CredentialExchangeResult` to your backend.
 
 ```js
-import { performCredentialExchange } from "@trinsic/web-ui";
+import { performNativeChallenge } from "@trinsic/web-ui";
 
-const { exchangeId, token } = await performCredentialExchange(session.nextStep.content);
+const { exchangeId, token } = await performNativeChallenge(session.nextStep.content);
 ```
 
 Use `isUserOnEligibleAppleWalletBrowser` and `isUserOnEligibleGoogleWalletBrowser` to decide which wallet options to display.
