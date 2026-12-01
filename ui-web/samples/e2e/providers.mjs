@@ -1,20 +1,11 @@
-// Connect mock providers exposed to a Test verification profile.
-// Test Offline is intentionally excluded from the default recommendations.
+// Synthetic providers for the local sample smoke tests.
 export const providers = [
-  { id: "trinsic-test-redirect", name: "Test Redirect", flow: "redirect" },
-  { id: "trinsic-test-delayed-results", name: "Test Delayed Results", flow: "delayed" },
-  { id: "trinsic-test-deeplink", name: "Test Deeplink", flow: "deeplink" },
-  { id: "trinsic-test-deeplink-refresh", name: "Test Deeplink Refresh", flow: "deeplink", refresh: true },
-  { id: "trinsic-test-show-content", name: "Test Show Content", flow: "content" },
-  { id: "trinsic-test-show-content-refresh", name: "Test Show Content Refresh", flow: "content", refresh: true },
-  { id: "trinsic-test-handoff", name: "Test Handoff", flow: "fallback" },
-  { id: "trinsic-test-idv", name: "Test IDV", flow: "hosted" },
-  { id: "trinsic-test-database-lookup", name: "Test Database Lookup", flow: "hosted" },
-  { id: "trinsic-test-native-challenge", name: "Test Native Challenge", flow: "fallback" },
-  { id: "trinsic-test-sub-providers", name: "Test Sub Providers", flow: "hosted" },
-  { id: "trinsic-internal-tester", name: "Trinsic Internal Tester", flow: "hosted" },
-  { id: "trinsic-mock-output", name: "Mock Output", flow: "hosted" },
-  { id: "trinsic-test-offline", name: "Test Offline", flow: "offline" },
+  { id: "fixture-redirect", name: "Redirect", flow: "redirect" },
+  { id: "fixture-delayed", name: "Delayed redirect", flow: "delayed" },
+  { id: "fixture-code", name: "Verification code", flow: "content" },
+  { id: "fixture-code-refresh", name: "Refreshing code", flow: "content", refresh: true },
+  { id: "fixture-qr-refresh", name: "Refreshing QR", flow: "deeplink", refresh: true },
+  { id: "fixture-offline", name: "Unavailable provider", flow: "offline" },
 ];
 
 export const accessToken = "local-sample-e2e";

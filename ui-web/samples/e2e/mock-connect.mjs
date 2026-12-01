@@ -21,10 +21,10 @@ function makeStep(session) {
   let content;
   if (method === "DeeplinkToMobile") {
     const target = refreshable
-      ? new URL(`/api/wrapped-integrations/${provider.id}/mobile-device-redirect`, mockOrigin)
-      : new URL(`/integrations/${provider.id}/mobile-device`, mockOrigin);
+      ? new URL(`/fixture/providers/${provider.id}/qr`, mockOrigin)
+      : new URL(`/fixture/providers/${provider.id}/mobile`, mockOrigin);
     if (refreshable) {
-      target.searchParams.set("deeplinkToken", `${id}.${revision}+&#`);
+      target.searchParams.set("qrToken", `${id}.${revision}+&#`);
     } else {
       target.searchParams.set("sessionId", id);
       target.searchParams.set("token", "0+&#");
@@ -33,7 +33,7 @@ function makeStep(session) {
   } else if (method === "ShowContent") {
     content = String(revision + 1).padStart(6, "0");
   } else {
-    const target = new URL(`/integrations/${provider.id}/launch`, mockOrigin);
+    const target = new URL(`/fixture/providers/${provider.id}/launch`, mockOrigin);
     target.searchParams.set("sessionId", id);
     content = target.href;
   }
@@ -99,7 +99,7 @@ function renderProvider(response, session) {
 async function handle(request, response) {
   const url = new URL(request.url, mockOrigin);
   const { pathname, searchParams } = url;
-  if (pathname === "/") return response.end("Mock Connect API is ready");
+  if (pathname === "/") return response.end("Sample fixture API is ready");
   if (request.method === "GET" && pathname === "/offline-launches") {
     return sendJson(response, 200, offlineLaunches);
   }
@@ -108,12 +108,12 @@ async function handle(request, response) {
     return response.end('<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><rect width="12" height="12" fill="black"/></svg>');
   }
 
-  const id = searchParams.get("sessionId") ?? searchParams.get("deeplinkToken")?.split(".")[0] ?? pathname.split("/")[2];
+  const id = searchParams.get("sessionId") ?? searchParams.get("qrToken")?.split(".")[0] ?? pathname.split("/")[2];
   const session = sessions.get(id);
   if (request.method === "GET" && session) {
     if (pathname === `/requests/${id}`) return sendJson(response, 200, session.requests);
     if (session.method === "DeeplinkToMobile" && session.refreshable) {
-      const mobile = `${mockOrigin}/integrations/${session.provider.id}/mobile-device?sessionId=${id}`;
+      const mobile = `${mockOrigin}/fixture/providers/${session.provider.id}/mobile?sessionId=${id}`;
       if (url.href === session.step.content) {
         response.writeHead(303, { Location: mobile });
         return response.end();
@@ -121,7 +121,7 @@ async function handle(request, response) {
       if (url.href === mobile) return renderProvider(response, session);
     }
     const expected = session.method === "ShowContent"
-      ? `${mockOrigin}/integrations/${session.provider.id}/other?sessionId=${id}`
+      ? `${mockOrigin}/fixture/providers/${session.provider.id}/verify-code?sessionId=${id}`
       : session.step.content;
     if (url.href === expected || (session.method === "LaunchBrowser" &&
         url.href === `${expected}&launchMode=redirect`)) {
@@ -215,7 +215,7 @@ async function handle(request, response) {
     const canShowStep = stepMethod && canPoll && capabilities.includes(stepMethod) &&
       (!provider.refresh || capabilities.includes("RefreshStepContent"));
     const supportsPollAfterRedirect = capabilities.includes("PollAfterRedirect");
-    const requiresFallback = stepMethod || provider.flow === "fallback" ||
+    const requiresFallback = stepMethod ||
       (provider.flow === "delayed" && !supportsPollAfterRedirect);
     if ((body.fallbackToHostedUI && !canRedirect) ||
         (!canShowStep && (!canRedirect || (requiresFallback && !body.fallbackToHostedUI)))) {

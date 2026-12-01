@@ -47,7 +47,7 @@ async function launch(page, provider, mode = "Direct") {
 }
 
 async function expectBrowserLaunch(page, provider) {
-  const target = new URL(`/integrations/${provider.id}/launch`, mockOrigin);
+  const target = new URL(`/fixture/providers/${provider.id}/launch`, mockOrigin);
   await expect(page).toHaveURL(url => url.origin === target.origin &&
     url.pathname === target.pathname && url.searchParams.get("launchMode") === "redirect");
   const sessionId = new URL(page.url()).searchParams.get("sessionId");
@@ -115,14 +115,14 @@ for (const provider of pollingProviders) {
     } else {
       await expect(page.locator("#content-refresh")).toHaveText("No");
     }
-    const mobilePath = `/integrations/${provider.id}/mobile-device`;
-    const wrappedPath = `/api/wrapped-integrations/${provider.id}/mobile-device-redirect`;
+    const mobilePath = `/fixture/providers/${provider.id}/mobile`;
+    const qrPath = `/fixture/providers/${provider.id}/qr`;
     if (provider.flow === "deeplink") {
       const target = new URL(initialContent);
       expect(target.origin).toBe(mockOrigin);
-      expect(target.pathname).toBe(provider.refresh ? wrappedPath : mobilePath);
+      expect(target.pathname).toBe(provider.refresh ? qrPath : mobilePath);
       if (provider.refresh) {
-        expect(target.searchParams.get("deeplinkToken")).toBe(`${sessionId}.0+&#`);
+        expect(target.searchParams.get("qrToken")).toBe(`${sessionId}.0+&#`);
       } else {
         expect(target.searchParams.get("sessionId")).toBe(sessionId);
         expect(target.searchParams.get("token")).toBe("0+&#");
@@ -156,7 +156,7 @@ for (const provider of pollingProviders) {
       if (provider.flow === "deeplink") {
         const target = await readQr(page.locator("#qrcode-canvas"));
         expect(target).toBe(content);
-        expect(new URL(target).pathname).toBe(provider.refresh ? wrappedPath : mobilePath);
+        expect(new URL(target).pathname).toBe(provider.refresh ? qrPath : mobilePath);
         await mobile.goto(target);
         await expect(mobile).toHaveURL(url =>
           url.pathname === mobilePath && url.searchParams.get("sessionId") === sessionId);
@@ -164,7 +164,7 @@ for (const provider of pollingProviders) {
       } else {
         const code = await page.locator("#show-content").textContent();
         expect(code).toBe(content);
-        await mobile.goto(`${mockOrigin}/integrations/${provider.id}/other?sessionId=${sessionId}`);
+        await mobile.goto(`${mockOrigin}/fixture/providers/${provider.id}/verify-code?sessionId=${sessionId}`);
         await mobile.getByLabel("Verification code").fill(code);
         await mobile.getByRole("button", { name: "Succeed" }).click();
       }
@@ -190,7 +190,7 @@ for (const provider of pollingProviders) {
 
 test("Direct / result completes while refresh is in flight", async ({ page, request, holdRefreshes }) => {
   const [releaseRefresh] = await holdRefreshes(1);
-  const provider = providers.find(({ id }) => id === "trinsic-test-show-content-refresh");
+  const provider = providers.find(({ id }) => id === "fixture-code-refresh");
   const { sessionId } = await startPolling(page, provider);
   expect((await request.post(`${mockOrigin}/complete-during-refresh/${sessionId}`)).ok()).toBe(true);
   const refresh = sessionResponse(page, `/refresh-content/${sessionId}`);
@@ -200,12 +200,12 @@ test("Direct / result completes while refresh is in flight", async ({ page, requ
 });
 
 test("Direct / polling displays a provider failure result", async ({ page, browser }) => {
-  const provider = pollingProviders.find(({ id }) => id === "trinsic-test-show-content");
+  const provider = pollingProviders.find(({ id }) => id === "fixture-code");
   const { sessionId, content } = await startPolling(page, provider);
   const device = await browser.newContext();
   try {
     const mobile = await device.newPage();
-    await mobile.goto(`${mockOrigin}/integrations/${provider.id}/other?sessionId=${sessionId}`);
+    await mobile.goto(`${mockOrigin}/fixture/providers/${provider.id}/verify-code?sessionId=${sessionId}`);
     await mobile.getByLabel("Verification code").fill(content);
     await mobile.getByRole("button", { name: "Fail" }).click();
     await expectResult(page, sessionId, provider, "UserAbandoned");
@@ -214,35 +214,25 @@ test("Direct / polling displays a provider failure result", async ({ page, brows
   }
 });
 
-for (const provider of onlineProviders) {
-  const modes = provider.flow === "hosted" ? ["Direct", "Hosted"] : ["Hosted"];
-  for (const mode of modes) {
-    test(`${mode} / ${provider.name} returns and exchanges results`, async ({ page }) => {
+const redirect = providers.find(({ flow }) => flow === "redirect");
+
+for (const mode of ["Direct", "Hosted"]) {
+  for (const outcome of ["Succeed", "Fail"]) {
+    test(`${mode} / browser redirect can ${outcome.toLowerCase()}`, async ({ page, request }) => {
       await openSample(page, mode);
-      await launch(page, provider, mode);
-      const sessionId = await expectBrowserLaunch(page, provider);
-      await page.getByRole("button", { name: "Succeed" }).click();
-      await expectResult(page, sessionId, provider);
+      if (mode === "Direct") await page.getByLabel("False", { exact: true }).check();
+      await launch(page, redirect, mode);
+      const sessionId = await expectBrowserLaunch(page, redirect);
+      await page.getByRole("button", { name: outcome }).click();
+      if (outcome === "Succeed") {
+        await expectResult(page, sessionId, redirect);
+      } else {
+        await expectFailedReturn(page, sessionId);
+        const history = await (await request.get(`${mockOrigin}/requests/${sessionId}`)).json();
+        expect(history).toEqual([]);
+      }
     });
   }
-}
-
-const redirect = providers.find(({ flow }) => flow === "redirect");
-for (const outcome of ["Succeed", "Fail"]) {
-  test(`Direct / browser redirect can ${outcome.toLowerCase()}`, async ({ page, request }) => {
-    await openSample(page, "Direct");
-    await page.getByLabel("False", { exact: true }).check();
-    await launch(page, redirect);
-    const sessionId = await expectBrowserLaunch(page, redirect);
-    await page.getByRole("button", { name: outcome }).click();
-    if (outcome === "Succeed") {
-      await expectResult(page, sessionId, redirect);
-    } else {
-      await expectFailedReturn(page, sessionId);
-      const history = await (await request.get(`${mockOrigin}/requests/${sessionId}`)).json();
-      expect(history).toEqual([]);
-    }
-  });
 }
 
 test("Direct / pending redirect polls with a one-time token", async ({ page, request }) => {
@@ -264,27 +254,26 @@ test("Direct / pending redirect polls with a one-time token", async ({ page, req
   ]);
 });
 
-for (const provider of providers.filter(({ flow }) => flow === "fallback")) {
-  test(`Direct / ${provider.name} requires Hosted fallback`, async ({ page }) => {
-    await openSample(page, "Direct");
-    await page.getByLabel("False", { exact: true }).check();
-    const rejected = sessionResponse(page, `/create-direct-session/${provider.id}`);
-    const alert = page.waitForEvent("dialog").then(async dialog => {
-      const message = dialog.message();
-      await dialog.accept();
-      return message;
-    });
-    await providerButton(page, provider).click();
-    expect((await rejected).status()).toBe(400);
-    expect(await alert).toContain("Request failed");
-    await expect(page).toHaveURL(/\/direct(?:\.html)?$/);
-    await page.getByLabel("True", { exact: true }).check();
-    await launch(page, provider);
-    const sessionId = await expectBrowserLaunch(page, provider);
-    await page.getByRole("button", { name: "Succeed" }).click();
-    await expectResult(page, sessionId, provider);
+test("Direct / a verification code requires Hosted fallback without polling", async ({ page }) => {
+  const provider = providers.find(({ id }) => id === "fixture-code");
+  await openSample(page, "Direct");
+  await page.getByLabel("False", { exact: true }).check();
+  const rejected = sessionResponse(page, `/create-direct-session/${provider.id}`);
+  const alert = page.waitForEvent("dialog").then(async dialog => {
+    const message = dialog.message();
+    await dialog.accept();
+    return message;
   });
-}
+  await providerButton(page, provider).click();
+  expect((await rejected).status()).toBe(400);
+  expect(await alert).toContain("Request failed");
+  await expect(page).toHaveURL(/\/direct(?:\.html)?$/);
+  await page.getByLabel("True", { exact: true }).check();
+  await launch(page, provider);
+  const sessionId = await expectBrowserLaunch(page, provider);
+  await page.getByRole("button", { name: "Succeed" }).click();
+  await expectResult(page, sessionId, provider);
+});
 
 test("Provider discovery renders recommendations and remainder", async ({ page }) => {
   await page.route("https://ipwhois.app/json/", route => route.fulfill({ json: { ip: recommendationIp } }));
@@ -313,7 +302,7 @@ test("Provider discovery renders recommendations and remainder", async ({ page }
   await expect.poll(() => image.evaluate(element => element.naturalWidth)).toBeGreaterThan(0);
 });
 
-test("Direct and Hosted / Test Offline is hidden and returns an error", async ({ page, request, baseURL }) => {
+test("Direct and Hosted / unavailable provider is hidden and returns an error", async ({ page, request, baseURL }) => {
   const offline = providers.find(({ flow }) => flow === "offline");
   const redirectUrl = new URL("/redirect", baseURL).href;
   const offlineLaunches = async () => (await request.get(`${mockOrigin}/offline-launches`)).json();

@@ -26,9 +26,9 @@ npm run test:sample-e2e
 ```
 
 Playwright starts the sample server and serves the built Web UI. The suite
-uses local Connect HTTP fixtures and requires no credentials. It covers
-provider discovery, Hosted and Direct returns, mobile QR targets, content
-refresh, fallback, polling, and result exchange.
+uses a loopback fixture server with synthetic providers and requires no
+credentials. It covers provider discovery, Hosted and Direct returns, mobile
+QR targets, content refresh, fallback, polling, and result exchange.
 
 TypeScript is the default. Set `SAMPLE_E2E_BACKEND` to select another sample.
 By default, all six backends use the published SDK versions pinned by their
@@ -54,8 +54,7 @@ Run `npm ci` from the repository root to install the build tools before
 testing an unpublished SDK.
 
 Set `SAMPLE_E2E_EXPECT_SDK_VERSION` when running the fixture suite to require
-the generated SDK's `X-Trinsic-SDK` version on each API request. Use the same
-candidate environment for the live run.
+the generated SDK's `X-Trinsic-SDK` version on each fixture API request.
 
 For TypeScript, build and install the packed checkout SDK in the sample.
 Restore the published package with `npm --prefix api-typescript/samples/server ci`.
@@ -109,53 +108,8 @@ export MAVEN_ARGS="-Dmaven.repo.local=$java_sdk_repository -Dtrinsic.sdk.groupId
 SAMPLE_E2E_BACKEND=java SAMPLE_E2E_EXPECT_SDK_VERSION="$java_sdk_version" npm run test:sample-e2e
 ```
 
-### Run against Connect
-
-To exercise Connect's actual mock provider pages and backend, use a Test API
-token and an internal verification profile with the mock providers enabled.
-Register `http://localhost:3000/redirect` as an allowed redirect URL on the
-profile's application. Export `TRINSIC_ACCESS_TOKEN` and
-`TRINSIC_VERIFICATION_PROFILE_ID` for that profile, `TRINSIC_API_BASE_URL` for
-its Connect API, and `SAMPLE_E2E_VERIFY_URL` for its Verify origin. Run the
-live suite with the same build. It exercises each online mock through both
-the Direct and Hosted sample pages of the selected backend. Each successful
-case compares the full identity payload shown by the sample with the Connect
-API response. Mock Output also checks the expected normalized and SPID values.
-
-- Go and C# preserve the undeclared `person.gender` and `person.address.state`
-  keys. TypeScript, Java, Python, and Ruby omit them. The normalized
-  `person.sex` and `person.address.subdivision` fields are checked in all six.
-- C# and Python can serialize unset optional fields as null. The comparison
-  accounts for those extra nulls and checks every declared value returned by
-  Connect, including explicit nulls.
-- TypeScript displays the decoded SDK model using JavaScript property names
-  and ISO timestamps for calendar dates. The tests account for those formats
-  and require read-only response values to survive decoding.
-
-```sh
-SAMPLE_E2E_LIVE=1 npm run test:sample-e2e
-```
-
-If the Test profile lacks Internal Tester, use the command below to run the
-other mocks. This omits its Direct and Hosted cases and the complete provider
-catalog comparison.
-
-```sh
-SAMPLE_E2E_LIVE=1 npm run test:sample-e2e -- \
-  --grep-invert 'Trinsic Internal Tester|Connect recommends the complete online mock catalog'
-```
-
-To watch a live run, pass `-- --headed --workers=1` to the command. Run one
-live backend at a time because each sample uses the same registered callback.
-
-To reuse the same credentials across checkouts, put the four variables in an
-env file outside the repository and load it explicitly.
-
-```sh
-SAMPLE_E2E_LIVE=1 node --env-file="$HOME/.config/trinsic/e2e.env" \
-  ui-web/samples/node_modules/@playwright/test/cli.js test \
-  --config ui-web/samples/e2e/playwright.config.mjs
-```
+To watch the local run, use
+`npm run test:sample-e2e -- --headed --workers=1`.
 
 ## Support
 
