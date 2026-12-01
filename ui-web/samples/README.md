@@ -39,7 +39,7 @@ building the Web UI.
 | --- | --- |
 | `typescript` | Install the published npm dependencies as shown above. |
 | `go` | Install Go. The sample downloads modules when it starts. |
-| `ruby` | Run `./api-ruby/build-samples.sh` to install and check the published gem in the sample bundle. |
+| `ruby` | In `api-ruby/samples/server`, run `BUNDLE_PATH=vendor/bundle BUNDLE_DISABLE_SHARED_GEMS=true bundle install` to install the pinned gem for the browser suite. |
 | `python` | In `api-python/samples/server`, create `.venv` and run `.venv/bin/pip install -r requirements.txt`. |
 | `java` | Run `mvn -Dexec.skip=true compile` in `api-java/samples/server`. |
 | `csharp` | Install .NET 10. The sample restores its pinned NuGet package at startup. |
