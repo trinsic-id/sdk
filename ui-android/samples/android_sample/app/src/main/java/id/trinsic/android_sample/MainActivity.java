@@ -132,7 +132,7 @@ public class MainActivity extends AppCompatActivity {
         } else {
             binding.buttonLaunchCredential.setOnClickListener((View v) -> {
                 // Perform a native credential exchange using the challenge received from Trinsic's API.
-                TrinsicCredentials.performCredentialExchange(MainActivity.this, CREDENTIAL_REQUEST_OBJECT_BASE64URL, (result) -> {
+                TrinsicCredentials.performNativeChallenge(MainActivity.this, CREDENTIAL_REQUEST_OBJECT_BASE64URL, (result) -> {
                     if (result.getSuccess()) {
                         String token = result.getToken(); // Send this token to your backend to send it to Trinsic.
                         Toast.makeText(MainActivity.this, "Got Credential Callback for Exchange " + result.getExchangeId() + ": " + token, Toast.LENGTH_LONG).show();
