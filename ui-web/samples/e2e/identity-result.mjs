@@ -17,15 +17,10 @@ export function expectSampleIdentity(actual, wireIdentity) {
   if (backend === "typescript") {
     // The sample returns the decoded SDK model, which uses JS names and Date objects.
     const output = expected.providerOutput;
-    if (output) {
-      for (const [wireName, modelName] of [
-        ["india-digilocker-aadhaar-fetch", "indiaDigilockerAadhaarFetch"],
-      ]) {
-        if (Object.hasOwn(output, wireName)) {
-          output[modelName] = output[wireName];
-          delete output[wireName];
-        }
-      }
+    const wireName = "india-digilocker-aadhaar-fetch";
+    if (Object.hasOwn(output ?? {}, wireName)) {
+      output.indiaDigilockerAadhaarFetch = output[wireName];
+      delete output[wireName];
     }
     for (const [model, fields] of [
       [expected.person, ["dateOfBirth"]],

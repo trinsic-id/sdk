@@ -1,7 +1,10 @@
 const backends = {
   typescript: { command: "node -r ts-node/register src/index.ts", port: 3100 },
   go: { command: "go run .", port: 3102 },
-  ruby: { command: "bundle exec ruby app.rb", port: 3104 },
+  ruby: {
+    command: 'BUNDLE_PATH="${BUNDLE_PATH:-vendor/bundle}" BUNDLE_DISABLE_SHARED_GEMS=true bundle exec ruby app.rb',
+    port: 3104,
+  },
   python: { command: ".venv/bin/python main.py", port: 3106 },
   java: { command: "mvn -q exec:java", port: 3108 },
   csharp: { command: "dotnet run --no-launch-profile --project Sample.csproj", port: 3110, directory: "Sample/" },

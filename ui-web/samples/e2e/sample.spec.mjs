@@ -103,8 +103,6 @@ async function expectStepContent(page, provider, content) {
   }
 }
 
-// Mock provider controls model the external user/device. All sample routes go
-// through the browser and the running server, including result exchange.
 for (const provider of pollingProviders) {
   test(`Direct / ${provider.name} renders and completes`, async ({ page, browser, request, holdRefreshes }) => {
     const releaseRefreshes = provider.refresh ? await holdRefreshes(2) : [];
@@ -150,6 +148,14 @@ for (const provider of pollingProviders) {
       }
     }
 
+    let lastPoll;
+    // Capture the poll body before the browser can navigate to the result page.
+    await page.route(`**/poll-results/${sessionId}`, async route => {
+      const response = await route.fetch({ maxRedirects: 0 });
+      lastPoll = { status: response.status(), body: await response.body() };
+      await route.fulfill({ response });
+    });
+
     const device = await browser.newContext({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
     try {
       const mobile = await device.newPage();
@@ -178,12 +184,9 @@ for (const provider of pollingProviders) {
     expect(history.filter(entry => entry.operation === "refresh")).toHaveLength(provider.refresh ? 2 : 0);
     expect(history.at(-1)).toEqual({ operation: "results", withToken: false, done: true });
 
-    // The browser navigates as soon as the terminal poll returns. Read the
-    // completed result again through the poll route to validate its payload.
-    const resultsAccessKey = await page.evaluate(id => sessionStorage.getItem(`resultsAccessKey:${id}`), sessionId);
-    const pollResponse = await request.post(`/poll-results/${sessionId}`, { data: { resultsAccessKey } });
-    expect(pollResponse.ok()).toBe(true);
-    const pollResult = await pollResponse.json();
+    expect(lastPoll?.status).toBe(200);
+    const pollResult = JSON.parse(lastPoll.body);
+    expect(pollResult.session).toMatchObject({ id: sessionId, done: true, success: true });
     expectSampleIdentity(pollResult.identityData, fixtureIdentity(provider.id));
   });
 }
@@ -197,6 +200,15 @@ test("Direct / result completes while refresh is in flight", async ({ page, requ
   releaseRefresh();
   expect((await refresh).status()).toBe(400);
   await expectResult(page, sessionId, provider);
+
+  const history = await (await request.get(`${mockOrigin}/requests/${sessionId}`)).json();
+  const refreshIndex = history.findIndex(({ operation }) => operation === "refresh");
+  expect(refreshIndex).toBeGreaterThanOrEqual(0);
+  expect(history.slice(refreshIndex)).toEqual([
+    { operation: "refresh" },
+    { operation: "results", withToken: false, done: true },
+    { operation: "results", withToken: false, done: true },
+  ]);
 });
 
 test("Direct / polling displays a provider failure result", async ({ page, browser }) => {
@@ -295,9 +307,8 @@ test("Provider discovery renders recommendations and remainder", async ({ page }
   const expectedOrder = [recommended, ...onlineProviders.filter(({ id }) => id !== recommendedProviderId)];
   await expect(labels).toHaveText(expectedOrder.map(({ name }) => `Launch ${name}`));
   const image = providerButton(page, recommended).locator("img");
-  const expectedLogo = recommendedProviders[0].appLogoUrl
-    ? `${mockOrigin}/logo.svg`
-    : `${mockOrigin}/legacy-logo.svg`;
+  const expectedLogo = `${mockOrigin}/logo.svg`;
+  expect(recommendedProviders[0].appLogoUrl).toBe(expectedLogo);
   await expect(image).toHaveAttribute("src", expectedLogo);
   await expect.poll(() => image.evaluate(element => element.naturalWidth)).toBeGreaterThan(0);
 });

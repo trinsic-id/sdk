@@ -39,7 +39,7 @@ building the Web UI.
 | --- | --- |
 | `typescript` | Install the published npm dependencies as shown above. |
 | `go` | Install Go. The sample downloads modules when it starts. |
-| `ruby` | Run `bundle install` in `api-ruby/samples/server` to install the published gem pinned in `Gemfile.lock`. |
+| `ruby` | Run `./api-ruby/build-samples.sh` to install and check the published gem in the sample bundle. |
 | `python` | In `api-python/samples/server`, create `.venv` and run `.venv/bin/pip install -r requirements.txt`. |
 | `java` | Run `mvn -Dexec.skip=true compile` in `api-java/samples/server`. |
 | `csharp` | Install .NET 10. The sample restores its pinned NuGet package at startup. |
@@ -61,16 +61,8 @@ Restore the published package with `npm --prefix api-typescript/samples/server c
 
 ```sh
 ./api-typescript/build-sdk.sh
-./api-typescript/build-samples.sh
+npm --prefix api-typescript/samples/server install --no-save "$PWD"/api-typescript/sdk/publish/trinsic-api-*.tgz
 SAMPLE_E2E_EXPECT_SDK_VERSION="$(./get-version.sh --version-name node)" npm run test:sample-e2e
-```
-
-For C#, build the SDK and select the checkout project reference for the run.
-
-```sh
-./api-csharp/build-sdk.sh
-TrinsicUseCheckoutSdk=true SAMPLE_E2E_BACKEND=csharp \
-  SAMPLE_E2E_EXPECT_SDK_VERSION="$(./get-version.sh --version-name csharp)" npm run test:sample-e2e
 ```
 
 For Go, build the SDK and create a temporary workspace with both modules.
@@ -85,7 +77,9 @@ GOWORK="$go_sdk_workspace/go.work" SAMPLE_E2E_BACKEND=go \
 ```
 
 For Python, install the generated wheel in the sample's virtual environment
-after installing the sample dependencies.
+after installing the sample dependencies. Restore the published SDK with
+`.venv/bin/python -m pip install --force-reinstall -r requirements.txt`
+from `api-python/samples/server`.
 
 ```sh
 ./api-python/build-sdk.sh

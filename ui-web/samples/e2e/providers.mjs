@@ -4,6 +4,7 @@ export const providers = [
   { id: "fixture-delayed", name: "Delayed redirect", flow: "delayed" },
   { id: "fixture-code", name: "Verification code", flow: "content" },
   { id: "fixture-code-refresh", name: "Refreshing code", flow: "content", refresh: true },
+  { id: "fixture-qr", name: "QR", flow: "deeplink" },
   { id: "fixture-qr-refresh", name: "Refreshing QR", flow: "deeplink", refresh: true },
   { id: "fixture-offline", name: "Unavailable provider", flow: "offline" },
 ];
