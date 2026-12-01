@@ -39,7 +39,7 @@ Install the backend's toolchain and dependencies after building the Web UI.
 | --- | --- |
 | `typescript` | Run the TypeScript SDK and sample builds above. |
 | `go` | Install Go. The sample downloads modules when it starts. |
-| `ruby` | Run `bundle install` in `api-ruby/samples/server`. |
+| `ruby` | Run `bundle install` in `api-ruby/samples/server` to install the published gem pinned in `Gemfile.lock`. |
 | `python` | In `api-python/samples/server`, create `.venv` and run `.venv/bin/pip install -r requirements.txt`. |
 | `java` | Run `mvn -Dexec.skip=true compile` in `api-java/samples/server`. |
 | `csharp` | Run `./api-csharp/build-sdk.sh` and `./api-csharp/build-samples.sh`. |
@@ -50,9 +50,8 @@ SAMPLE_E2E_BACKEND=go npm run test:sample-e2e
 
 ### Test SDKs built from the checkout
 
-TypeScript and C# use checkout builds by default. The sample setup above
-uses published pins for Go, Ruby, Python, and Java. Use the steps below to
-test unpublished SDK builds.
+TypeScript and C# use checkout builds by default. Go, Python, and Java use
+published pins by default and can test unpublished builds using the steps below.
 
 Set `SAMPLE_E2E_EXPECT_SDK_VERSION` when running the fixture suite to require
 the generated SDK's `X-Trinsic-SDK` version on each API request. Use the same
@@ -91,29 +90,6 @@ java_sdk_repository="$(mktemp -d)"
 export MAVEN_ARGS="-Dmaven.repo.local=$java_sdk_repository -Dtrinsic.sdk.groupId=id.trinsic -Dtrinsic.sdk.artifactId=api -Dtrinsic.sdk.version=$java_sdk_version"
 (cd api-java/samples/server && mvn -Dexec.skip=true compile)
 SAMPLE_E2E_BACKEND=java SAMPLE_E2E_EXPECT_SDK_VERSION="$java_sdk_version" npm run test:sample-e2e
-```
-
-For Ruby, install the sample dependencies first. Point a temporary Gemfile
-at the unpacked checkout gem and run with the SDK version check enabled.
-
-```sh
-(
-  set -eu
-  ./api-ruby/build-sdk.sh --package-only
-  set -- api-ruby/sdk/publish/trinsic_api-*.gem
-  test "$#" -eq 1 && test -f "$1" || exit 1
-  ruby_candidate="$(mktemp -d)"
-  candidate_name="${1##*/}"
-  gem unpack "$1" --target "$ruby_candidate"
-  cp api-ruby/samples/server/Gemfile.lock "$ruby_candidate/Gemfile.lock"
-  sed "s|^gem 'trinsic_api'.*|gem 'trinsic_api', path: ENV.fetch('TRINSIC_RUBY_SDK_PATH')|" \
-    api-ruby/samples/server/Gemfile > "$ruby_candidate/Gemfile"
-  export BUNDLE_GEMFILE="$ruby_candidate/Gemfile"
-  export TRINSIC_RUBY_SDK_PATH="$ruby_candidate/${candidate_name%.gem}"
-  bundle lock --local
-  SAMPLE_E2E_BACKEND=ruby SAMPLE_E2E_EXPECT_SDK_VERSION="$(./get-version.sh --version-name ruby)" \
-    npm run test:sample-e2e
-)
 ```
 
 ### Run against Connect
