@@ -24,7 +24,7 @@ non-redirect flows and subsequent result fetches; new sessions keep
 
 ### Running the project
 
-You can run the sample by running the `./start.sh` script. It will check for the presence of the `TRINSIC_ACCESS_TOKEN`, build the UI sample, and then start the .NET application with the published NuGet SDK.
+You can run the sample by running the `./start.sh` script. It will check for the presence of the `TRINSIC_ACCESS_TOKEN`, build the UI sample, and then start the .NET application.
 
 Alternatively, you can open the `Sample.sln` file using your IDE of choice. It works best with [JetBrain's Rider](https://www.jetbrains.com/rider/) and [Visual Studio](https://visualstudio.microsoft.com/). Just make sure to build the UI sample in the `ui-web/samples` directory.
 
