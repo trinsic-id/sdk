@@ -6,7 +6,7 @@ from static_file_middleware import StaticFileMiddleware
 
 import os
 import pathlib
-from fastapi import FastAPI, Request, Depends
+from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse
 from shared import sharedRouter
@@ -18,11 +18,7 @@ from trinsic_api.api_client import ApiClient
 from trinsic_api.api.sessions_api import SessionsApi
 
 token = os.getenv("TRINSIC_ACCESS_TOKEN") or ""
-auth_token = "Bearer " + token
-configuration = Configuration.get_default()
-# For EU data residency, point the SDK at the EU endpoint.
-# Contact Trinsic support to enable EU residency.
-# configuration.host = "https://api.eu.trinsic.id"
+configuration = Configuration(host=os.getenv("TRINSIC_API_BASE_URL"))
 # Set to true if you want debug request logging
 configuration.debug = False
 configuration.access_token = token
@@ -36,9 +32,10 @@ def get_sessions_api():
 
 app = FastAPI()
 
-app.include_router(sharedRouter, dependencies=[Depends(get_sessions_api)])
-app.include_router(hostedRouter, dependencies=[Depends(get_sessions_api)])
-app.include_router(directRouter, dependencies=[Depends(get_sessions_api)])
+app.dependency_overrides[SessionsApi] = get_sessions_api
+app.include_router(sharedRouter)
+app.include_router(hostedRouter)
+app.include_router(directRouter)
 
 # Absolute path to our static files
 static_dir = Path(__file__).parent.parent.parent.parent / "ui-web" / "samples" / "dist"
@@ -53,7 +50,7 @@ async def trinsic_api_exception_handler(request: Request, exc: ApiException):
     print(f"[Trinsic API error] {exc}")
 
     return JSONResponse(
-        status_code=exc.status_code if hasattr(exc, "status_code") else 500,
+        status_code=exc.status if isinstance(exc.status, int) and 400 <= exc.status <= 599 else 500,
         content={
             "message": "Request failed: check logs for details.",
             "error": str(exc)
@@ -75,4 +72,4 @@ async def generic_exception_handler(request: Request, exc: Exception):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="localhost", port=3000)
+    uvicorn.run(app, host=os.getenv("SAMPLE_HOST", "localhost"), port=int(os.getenv("PORT", "3000")))

@@ -36,10 +36,10 @@ func SharedRoutes(app *fiber.App, api *trinsic_api.APIClient) {
 
 		req := api.SessionsAPI.RecommendProviders(c.Context()).RecommendProvidersRequest(request)
 
-		data, _, err := req.Execute()
+		data, response, err := req.Execute()
 
 		if err != nil {
-			return err
+			return upstreamError(response, err)
 		}
 
 		return c.JSON(data)
@@ -68,10 +68,10 @@ func SharedRoutes(app *fiber.App, api *trinsic_api.APIClient) {
 			request.SetRedirectToken(*req.RedirectToken)
 		}
 
-		data, _, err := api.SessionsAPI.GetSessionResult(c.Context(), req.SessionId).GetSessionResultRequest(request).Execute()
+		data, response, err := api.SessionsAPI.GetSessionResult(c.Context(), req.SessionId).GetSessionResultRequest(request).Execute()
 
 		if err != nil {
-			return err
+			return upstreamError(response, err)
 		}
 
 		return c.JSON(data)

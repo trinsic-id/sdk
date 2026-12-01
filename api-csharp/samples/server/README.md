@@ -13,8 +13,9 @@ This simple application demonstrates how to set up the Trinsic SDK to start veri
 
 Set `TRINSIC_VERIFICATION_PROFILE_ID` as well as the `TRINSIC_ACCESS_TOKEN` environment variable. Alternatively you can create a `.env` file and set the environment variable there (see the `example.env` file).
 
- For EU residency, optionally set
-`TRINSIC_API_BASE_URL=https://api.eu.trinsic.id`.
+For EU residency, optionally set
+`TRINSIC_API_BASE_URL=https://api.eu.trinsic.id`. The sample listens on port
+3000 by default. Set `PORT` to use a different local port.
 
 The shared browser sample captures `redirectToken` from the return URL and sends
 it to `/exchange-result` or the first successful `/poll-results/{sessionId}` call.

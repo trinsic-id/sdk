@@ -25,10 +25,10 @@ func HostedRoutes(app *fiber.App, api *trinsic_api.APIClient) {
 		}
 
 		req := api.SessionsAPI.CreateHostedProviderSession(c.Context()).CreateHostedProviderSessionRequest(request)
-		data, _, err := req.Execute()
+		data, response, err := req.Execute()
 
 		if err != nil {
-			return err
+			return upstreamError(response, err)
 		}
 
 		return c.JSON(data)

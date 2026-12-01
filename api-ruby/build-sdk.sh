@@ -5,6 +5,11 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
+if [[ $# -gt 1 || ($# -eq 1 && "$1" != "--package-only") ]]; then
+  echo "Usage: $0 [--package-only]" >&2
+  exit 1
+fi
+
 "$REPO_ROOT/helpers/generate-client.sh" \
   --language ruby \
   --output-folder "$SCRIPT_DIR/sdk" \
@@ -69,6 +74,11 @@ if [[ ${#gem_files[@]} -eq 0 ]]; then
   echo "No gem files found in $SCRIPT_DIR/sdk/publish" >&2
   exit 1
 fi
+
+if [[ ${1:-} == "--package-only" ]]; then
+  exit 0
+fi
+
 for gem_file in "${gem_files[@]}"; do
   echo "Installing $gem_file"
   gem install "$gem_file" --user-install

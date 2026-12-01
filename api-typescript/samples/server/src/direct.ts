@@ -1,4 +1,4 @@
-import { ResponseError, SessionsApi } from "@trinsic/api";
+import { GetSessionResultResponseToJSON, SessionsApi } from "@trinsic/api";
 import path from "path";
 import { Express } from "express";
 
@@ -45,6 +45,6 @@ export function directRoutes(app: Express, sessionsApi: SessionsApi) {
       sessionId: req.params.sessionId,
       getSessionResultRequest: { resultsAccessKey, redirectToken: req.body.redirectToken },
     });
-    res.json(results);
+    res.json(GetSessionResultResponseToJSON(results));
   });
 }

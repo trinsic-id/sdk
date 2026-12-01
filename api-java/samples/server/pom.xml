@@ -12,6 +12,9 @@
     <maven.compiler.source>20</maven.compiler.source>
     <maven.compiler.target>20</maven.compiler.target>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <trinsic.sdk.groupId>com.github.trinsic-id</trinsic.sdk.groupId>
+    <trinsic.sdk.artifactId>sdk-java-api</trinsic.sdk.artifactId>
+    <trinsic.sdk.version>3.3.0-alpha4</trinsic.sdk.version>
   </properties>
   <repositories>
     <repository>
@@ -57,9 +60,9 @@
     </dependency>
     <!-- https://jitpack.io/#trinsic-id/sdk-java-api/3.3.0-alpha4 -->
     <dependency>
-      <groupId>com.github.trinsic-id</groupId>
-      <artifactId>sdk-java-api</artifactId>
-      <version>3.3.0-alpha4</version>
+      <groupId>${trinsic.sdk.groupId}</groupId>
+      <artifactId>${trinsic.sdk.artifactId}</artifactId>
+      <version>${trinsic.sdk.version}</version>
     </dependency>
     <dependency>
       <groupId>io.github.cdimascio</groupId>

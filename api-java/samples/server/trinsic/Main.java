@@ -24,9 +24,11 @@ public class Main {
 
         var apiClient = new ApiClient();
 
-        // For EU data residency, point the SDK at the EU endpoint.
-        // Contact Trinsic support to enable EU residency.
-        // apiClient.updateBaseUri("https://api.eu.trinsic.id");
+        // For EU data residency, set TRINSIC_API_BASE_URL to https://api.eu.trinsic.id.
+        String baseUrl = dotenv.get("TRINSIC_API_BASE_URL");
+        if (baseUrl != null && !baseUrl.isBlank()) {
+            apiClient.updateBaseUri(baseUrl);
+        }
 
         apiClient.setRequestInterceptor(interceptor -> {
             interceptor.setHeader("Authorization", "Bearer " + authToken);
@@ -83,6 +85,12 @@ public class Main {
             
         app.get("/*", new StaticFileMiddleware(staticDir));
 
-        app.start(3000);
+        int port = Integer.parseInt(dotenv.get("PORT", "3000"));
+        String host = dotenv.get("SAMPLE_HOST");
+        if (host == null) {
+            app.start(port);
+        } else {
+            app.start(host, port);
+        }
     }
 }

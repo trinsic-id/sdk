@@ -1,4 +1,4 @@
-import { SessionsApi } from "@trinsic/api";
+import { GetSessionResultResponseToJSON, SessionsApi } from "@trinsic/api";
 import { Request, Response, NextFunction } from "express";
 import type { Application } from "express"; // ✅ import the type explicitly
 
@@ -61,6 +61,6 @@ export function sharedRoutes(
         redirectToken: req.body.redirectToken,
       },
     });
-    res.send(result);
+    res.json(GetSessionResultResponseToJSON(result));
   });
 }
