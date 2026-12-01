@@ -1,6 +1,6 @@
 export { launchRedirect } from "./launchRedirect";
 export {
-  performCredentialExchange,
+  performNativeChallenge,
   isUserOnEligibleAppleWalletBrowser,
   isUserOnEligibleGoogleWalletBrowser,
 } from "./credentialExchange";
