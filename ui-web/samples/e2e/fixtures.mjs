@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 // From Connect's mock-output-untick-fields fixture at ebcd27c30.
 export const spidFixture = JSON.parse(readFileSync(new URL("./fixtures/mock-spid.json", import.meta.url), "utf8"));
 export const recommendationIp = "198.51.100.12";
+export const recommendedProviderId = "trinsic-test-delayed-results";
 
 export function fixtureIdentity(providerId) {
   if (providerId === "trinsic-mock-output") {
@@ -32,5 +33,13 @@ export function fixtureIdentity(providerId) {
       sizeBytes: 128,
       hpkeEncrypted: false,
     }],
+    ...(providerId === "trinsic-test-show-content" && {
+      // Read-only in the generated SDK. Result endpoints must keep the server's value.
+      providerOutput: {
+        "india-digilocker-aadhaar-fetch": {
+          localizedClaims: { language: { languageCode: "06", languageName: "Hindi" } },
+        },
+      },
+    }),
   };
 }

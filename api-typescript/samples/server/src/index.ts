@@ -21,7 +21,7 @@ const PORT = Number(process.env.PORT ?? 3000);
 
 const newConfiguration = new Configuration({
   // For EU data residency, set TRINSIC_API_BASE_URL to https://api.eu.trinsic.id.
-  basePath: process.env.TRINSIC_API_BASE_URL,
+  basePath: process.env.TRINSIC_API_BASE_URL?.trim().replace(/\/+$/, "") || undefined,
   accessToken: process.env.TRINSIC_ACCESS_TOKEN!,
 });
 const sessionsApi = new SessionsApi(newConfiguration);

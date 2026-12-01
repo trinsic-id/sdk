@@ -1,6 +1,6 @@
 import { expect, test as base } from "@playwright/test";
 import { mockOrigin } from "./backends.mjs";
-import { fixtureIdentity, recommendationIp } from "./fixtures.mjs";
+import { fixtureIdentity, recommendationIp, recommendedProviderId } from "./fixtures.mjs";
 import { providers } from "./providers.mjs";
 import { expectFailedReturn, expectOfflineLaunchRejected, readQr, sessionResponse } from "./browser.mjs";
 import { expectSampleIdentity } from "./identity-result.mjs";
@@ -177,6 +177,14 @@ for (const provider of pollingProviders) {
     const history = await (await request.get(`${mockOrigin}/requests/${sessionId}`)).json();
     expect(history.filter(entry => entry.operation === "refresh")).toHaveLength(provider.refresh ? 2 : 0);
     expect(history.at(-1)).toEqual({ operation: "results", withToken: false, done: true });
+
+    // The browser navigates as soon as the terminal poll returns. Read the
+    // completed result again through the poll route to validate its payload.
+    const resultsAccessKey = await page.evaluate(id => sessionStorage.getItem(`resultsAccessKey:${id}`), sessionId);
+    const pollResponse = await request.post(`/poll-results/${sessionId}`, { data: { resultsAccessKey } });
+    expect(pollResponse.ok()).toBe(true);
+    const pollResult = await pollResponse.json();
+    expectSampleIdentity(pollResult.identityData, fixtureIdentity(provider.id));
   });
 }
 
@@ -281,7 +289,8 @@ for (const provider of providers.filter(({ flow }) => flow === "fallback")) {
 test("Provider discovery renders recommendations and remainder", async ({ page }) => {
   await page.route("https://ipwhois.app/json/", route => route.fulfill({ json: { ip: recommendationIp } }));
   await openSample(page, "Direct");
-  await expect(page.locator("#recommendedProviders button")).toHaveCount(onlineProviders.length);
+  const labels = page.locator("#recommendedProviders .launch-name");
+  await expect(labels).toHaveText(onlineProviders.map(({ name }) => `Launch ${name}`));
   const providersLoaded = page.waitForResponse(response => {
     const url = new URL(response.url());
     return url.pathname === "/providers" && url.searchParams.get("ipAddress") === recommendationIp;
@@ -289,26 +298,33 @@ test("Provider discovery renders recommendations and remainder", async ({ page }
   await page.getByLabel("Use IP to recommend Providers").check();
   const response = await providersLoaded;
   expect(response.status()).toBe(200);
-  expect(await response.json()).toMatchObject({
-    recommendedProviders: [expect.objectContaining({ id: onlineProviders[0].id })],
-    remainder: expect.arrayContaining([expect.objectContaining({ id: onlineProviders[1].id })]),
-  });
-  for (const provider of onlineProviders) {
-    await expect(providerButton(page, provider)).toBeVisible();
-  }
-  await expect(providerButton(page, onlineProviders[0]).locator("img")).toHaveJSProperty("complete", true);
-  await expect.poll(() => providerButton(page, onlineProviders[0]).locator("img").evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
+  const { recommendedProviders, remainder } = await response.json();
+  expect(recommendedProviders.map(({ id }) => id)).toEqual([recommendedProviderId]);
+  expect(remainder.map(({ id }) => id)).toEqual(onlineProviders.filter(({ id }) => id !== recommendedProviderId).map(({ id }) => id));
+
+  const recommended = onlineProviders.find(({ id }) => id === recommendedProviderId);
+  const expectedOrder = [recommended, ...onlineProviders.filter(({ id }) => id !== recommendedProviderId)];
+  await expect(labels).toHaveText(expectedOrder.map(({ name }) => `Launch ${name}`));
+  const image = providerButton(page, recommended).locator("img");
+  const expectedLogo = recommendedProviders[0].appLogoUrl
+    ? `${mockOrigin}/logo.svg`
+    : `${mockOrigin}/legacy-logo.svg`;
+  await expect(image).toHaveAttribute("src", expectedLogo);
+  await expect.poll(() => image.evaluate(element => element.naturalWidth)).toBeGreaterThan(0);
 });
 
 test("Direct and Hosted / Test Offline is hidden and returns an error", async ({ page, request, baseURL }) => {
   const offline = providers.find(({ flow }) => flow === "offline");
   const redirectUrl = new URL("/redirect", baseURL).href;
+  const offlineLaunches = async () => (await request.get(`${mockOrigin}/offline-launches`)).json();
+  const previousLaunches = await offlineLaunches();
   for (const mode of ["Direct", "Hosted"]) {
     await openSample(page, mode);
     await expect(providerButton(page, redirect)).toBeVisible();
     await expect(providerButton(page, offline)).toHaveCount(0);
     await expectOfflineLaunchRejected(request, mode, offline.id, redirectUrl);
   }
+  expect((await offlineLaunches()).slice(previousLaunches.length)).toEqual(["Direct", "Hosted"]);
 });
 
 test("Direct / mutually exclusive capabilities show an error without creating a session", async ({ page }) => {

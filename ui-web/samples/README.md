@@ -93,9 +93,28 @@ export MAVEN_ARGS="-Dmaven.repo.local=$java_sdk_repository -Dtrinsic.sdk.groupId
 SAMPLE_E2E_BACKEND=java SAMPLE_E2E_EXPECT_SDK_VERSION="$java_sdk_version" npm run test:sample-e2e
 ```
 
-For Ruby, build with `./api-ruby/build-sdk.sh --package-only`. In a temporary
-Bundler environment, select the gem from `api-ruby/sdk/publish` and run the
-suite with `SAMPLE_E2E_BACKEND=ruby`. Use that same bundle for the live run.
+For Ruby, install the sample dependencies first. Point a temporary Gemfile
+at the unpacked checkout gem and run with the SDK version check enabled.
+
+```sh
+(
+  set -eu
+  ./api-ruby/build-sdk.sh --package-only
+  set -- api-ruby/sdk/publish/trinsic_api-*.gem
+  test "$#" -eq 1 && test -f "$1" || exit 1
+  ruby_candidate="$(mktemp -d)"
+  candidate_name="${1##*/}"
+  gem unpack "$1" --target "$ruby_candidate"
+  cp api-ruby/samples/server/Gemfile.lock "$ruby_candidate/Gemfile.lock"
+  sed "s|^gem 'trinsic_api'.*|gem 'trinsic_api', path: ENV.fetch('TRINSIC_RUBY_SDK_PATH')|" \
+    api-ruby/samples/server/Gemfile > "$ruby_candidate/Gemfile"
+  export BUNDLE_GEMFILE="$ruby_candidate/Gemfile"
+  export TRINSIC_RUBY_SDK_PATH="$ruby_candidate/${candidate_name%.gem}"
+  bundle lock --local
+  SAMPLE_E2E_BACKEND=ruby SAMPLE_E2E_EXPECT_SDK_VERSION="$(./get-version.sh --version-name ruby)" \
+    npm run test:sample-e2e
+)
+```
 
 ### Run against Connect
 
@@ -116,6 +135,9 @@ API response. Mock Output also checks the expected normalized and SPID values.
 - C# and Python can serialize unset optional fields as null. The comparison
   accounts for those extra nulls and checks every declared value returned by
   Connect, including explicit nulls.
+- TypeScript displays the decoded SDK model using JavaScript property names
+  and ISO timestamps for calendar dates. The tests account for those formats
+  and require read-only response values to survive decoding.
 
 ```sh
 SAMPLE_E2E_LIVE=1 npm run test:sample-e2e

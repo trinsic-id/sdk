@@ -27,7 +27,7 @@ public class Main {
         // For EU data residency, set TRINSIC_API_BASE_URL to https://api.eu.trinsic.id.
         String baseUrl = dotenv.get("TRINSIC_API_BASE_URL");
         if (baseUrl != null && !baseUrl.isBlank()) {
-            apiClient.updateBaseUri(baseUrl);
+            apiClient.updateBaseUri(baseUrl.trim().replaceAll("/+$", ""));
         }
 
         apiClient.setRequestInterceptor(interceptor -> {

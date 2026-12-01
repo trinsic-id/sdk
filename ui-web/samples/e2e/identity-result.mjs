@@ -25,6 +25,32 @@ export function expectSampleIdentity(actual, wireIdentity) {
     delete expected.person?.gender;
     delete expected.person?.address?.state;
   }
+  if (backend === "typescript") {
+    // The sample returns the decoded SDK model, which uses JS names and Date objects.
+    const output = expected.providerOutput;
+    if (output) {
+      for (const [wireName, modelName] of [
+        ["italy-spid", "italySpid"],
+        ["india-digilocker-aadhaar-fetch", "indiaDigilockerAadhaarFetch"],
+      ]) {
+        if (Object.hasOwn(output, wireName)) {
+          output[modelName] = output[wireName];
+          delete output[wireName];
+        }
+      }
+    }
+    for (const [model, fields] of [
+      [expected.person, ["dateOfBirth"]],
+      [expected.document, ["issueDate", "expirationDate"]],
+      [output?.italySpid, ["dateOfBirth", "spidCredentialExpirationDate"]],
+    ]) {
+      for (const field of fields) {
+        if (typeof model?.[field] === "string") {
+          model[field] = new Date(model[field]).toISOString();
+        }
+      }
+    }
+  }
   // C# and Python can serialize unset optional properties as null. All wire
   // fields and non-null values still participate in the comparison.
   const received = ["csharp", "python"].includes(backend) ? omitAddedNulls(actual, expected) : actual;

@@ -5,7 +5,7 @@ import { accessToken, profileId } from "./providers.mjs";
 
 const live = process.env.SAMPLE_E2E_LIVE === "1";
 const baseURL = live ? "http://localhost:3000" : sampleOrigin;
-const apiBaseURL = live ? process.env.TRINSIC_API_BASE_URL?.trim() : mockOrigin;
+const apiBaseURL = live ? process.env.TRINSIC_API_BASE_URL : `${mockOrigin}/`;
 if (live) {
   for (const name of [
     "TRINSIC_API_BASE_URL",
@@ -13,7 +13,7 @@ if (live) {
     "TRINSIC_VERIFICATION_PROFILE_ID",
     "SAMPLE_E2E_VERIFY_URL",
   ]) {
-    if (!process.env[name]) throw new Error(`Set ${name} for the live Test-environment suite.`);
+    if (!process.env[name]?.trim()) throw new Error(`Set ${name} for the live Test-environment suite.`);
   }
 }
 
@@ -44,7 +44,7 @@ export default defineConfig({
       env: {
         PORT: new URL(baseURL).port,
         SAMPLE_HOST: "127.0.0.1",
-        TRINSIC_API_BASE_URL: apiBaseURL.replace(/\/+$/, ""),
+        TRINSIC_API_BASE_URL: apiBaseURL,
         ...(!live && {
           TRINSIC_ACCESS_TOKEN: accessToken,
           TRINSIC_VERIFICATION_PROFILE_ID: profileId,

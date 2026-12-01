@@ -1,12 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { backend, mockOrigin, sampleOrigin } from "./backends.mjs";
-import { fixtureIdentity, recommendationIp } from "./fixtures.mjs";
+import { fixtureIdentity, recommendationIp, recommendedProviderId } from "./fixtures.mjs";
 import { accessToken, profileId, providers } from "./providers.mjs";
 
 const sessions = new Map();
+const offlineLaunches = [];
 const refreshInterval = 2_500;
 const logoUrl = `${mockOrigin}/logo.svg`;
+const legacyLogoUrl = `${mockOrigin}/legacy-logo.svg`;
 const expectedSdkVersion = process.env.SAMPLE_E2E_EXPECT_SDK_VERSION;
 
 function sendJson(response, status, body) {
@@ -98,7 +100,10 @@ async function handle(request, response) {
   const url = new URL(request.url, mockOrigin);
   const { pathname, searchParams } = url;
   if (pathname === "/") return response.end("Mock Connect API is ready");
-  if (pathname === "/logo.svg") {
+  if (request.method === "GET" && pathname === "/offline-launches") {
+    return sendJson(response, 200, offlineLaunches);
+  }
+  if (pathname === "/logo.svg" || pathname === "/legacy-logo.svg") {
     response.writeHead(200, { "Content-Type": "image/svg+xml" });
     return response.end('<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><rect width="12" height="12" fill="black"/></svg>');
   }
@@ -173,14 +178,15 @@ async function handle(request, response) {
     }
     const online = providers.filter(({ flow }) => flow !== "offline").map(({ id, name }) => ({
       id, name, health: "Online", subtext: "", countries: [], regions: [], subdivisions: [],
-      logoUrl, appLogoUrl: logoUrl, lightLogoUrl: logoUrl, darkLogoUrl: logoUrl,
+      logoUrl: legacyLogoUrl, appLogoUrl: logoUrl, lightLogoUrl: logoUrl, darkLogoUrl: logoUrl,
     }));
     const ips = body.recommendationInfo?.ipAddresses ?? [];
     if (!Array.isArray(ips) || (ips.length > 0 && (ips.length !== 1 || ips[0] !== recommendationIp))) {
       return sendJson(response, 400, { message: "Incorrect recommendation IP address" });
     }
-    const split = ips.length;
-    return sendJson(response, 200, { recommendedProviders: online.slice(0, split), remainder: online.slice(split) });
+    const recommendedProviders = ips.length ? online.filter(({ id }) => id === recommendedProviderId) : [];
+    const remainder = online.filter(provider => !recommendedProviders.includes(provider));
+    return sendJson(response, 200, { recommendedProviders, remainder });
   }
 
   if (pathname === "/api/v1/sessions/provider/direct" || pathname === "/api/v1/sessions/provider/hosted") {
@@ -190,6 +196,7 @@ async function handle(request, response) {
       return sendJson(response, 400, { message: "Invalid session request" });
     }
     if (provider.flow === "offline") {
+      offlineLaunches.push(pathname.endsWith("/direct") ? "Direct" : "Hosted");
       return sendJson(response, 400, {
         status: 400,
         detail: `Provider '${provider.id}' is temporarily offline. Please check the Dashboard for details.`,

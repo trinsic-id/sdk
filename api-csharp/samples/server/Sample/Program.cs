@@ -24,12 +24,13 @@ builder.WebHost.ConfigureKestrel(serverOptions =>
         serverOptions.Listen(IPAddress.Parse(host), port);
     }
 });
+// Set TRINSIC_API_BASE_URL=https://api.eu.trinsic.id for an EU profile.
+var apiBaseUrl = Environment.GetEnvironmentVariable("TRINSIC_API_BASE_URL")?.Trim().TrimEnd('/');
 builder.Services.AddHttpClient<ISessionsApi, SessionsApi>(httpClient =>
     new SessionsApi(httpClient, new Configuration
     {
         AccessToken = EnvironmentHelper.GetAuthTokenOrThrow(),
-        // Set TRINSIC_API_BASE_URL=https://api.eu.trinsic.id for an EU profile.
-        BasePath = Environment.GetEnvironmentVariable("TRINSIC_API_BASE_URL") ?? "https://api.trinsic.id"
+        BasePath = string.IsNullOrEmpty(apiBaseUrl) ? "https://api.trinsic.id" : apiBaseUrl
     }));
 
 var app = builder.Build();

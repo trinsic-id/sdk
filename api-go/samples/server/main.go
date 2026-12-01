@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/gofiber/fiber/v2"
 	_ "github.com/joho/godotenv/autoload"
@@ -18,7 +19,7 @@ func main() {
 	authToken := os.Getenv("TRINSIC_ACCESS_TOKEN")
 	config := trinsic_api.NewConfiguration()
 	// For EU data residency, set TRINSIC_API_BASE_URL to https://api.eu.trinsic.id.
-	if baseURL := os.Getenv("TRINSIC_API_BASE_URL"); baseURL != "" {
+	if baseURL := strings.TrimRight(strings.TrimSpace(os.Getenv("TRINSIC_API_BASE_URL")), "/"); baseURL != "" {
 		config.Servers = trinsic_api.ServerConfigurations{{URL: baseURL}}
 	}
 	config.AddDefaultHeader("Authorization", "Bearer "+authToken)

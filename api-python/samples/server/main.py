@@ -18,7 +18,8 @@ from trinsic_api.api_client import ApiClient
 from trinsic_api.api.sessions_api import SessionsApi
 
 token = os.getenv("TRINSIC_ACCESS_TOKEN") or ""
-configuration = Configuration(host=os.getenv("TRINSIC_API_BASE_URL"))
+base_url = os.getenv("TRINSIC_API_BASE_URL", "").strip().rstrip("/")
+configuration = Configuration(host=base_url or None)
 # Set to true if you want debug request logging
 configuration.debug = False
 configuration.access_token = token
