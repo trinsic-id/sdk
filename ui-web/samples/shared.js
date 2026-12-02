@@ -83,6 +83,7 @@ async function getProviders(launchMethod) {
     // recommendation inputs, recommendedProviders can be empty.
     const availableProviders = [...providers.recommendedProviders, ...providers.remainder];
     for (const provider of availableProviders) {
-        container.innerHTML += `<li><button class="launch-button" style="padding: 10px; background-color: transparent;" onclick="${launchMethod}('${provider.id}')"> <img src="${provider.logoUrl}" /> <div class="launch-name"> Launch ${provider.name}</div>  <div class="chevron"></div></button></li>`;
+        const logoUrl = provider.appLogoUrl ?? provider.logoUrl;
+        container.innerHTML += `<li><button class="launch-button" style="padding: 10px; background-color: transparent;" onclick="${launchMethod}('${provider.id}')"> <img src="${logoUrl}" /> <div class="launch-name"> Launch ${provider.name}</div>  <div class="chevron"></div></button></li>`;
     }
 }
